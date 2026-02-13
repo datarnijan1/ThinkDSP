@@ -23,9 +23,7 @@ import matplotlib.pyplot as plt
 try:
     from IPython.display import Audio
 except ImportError:
-    warnings.warn(
-        "Can't import Audio from IPython.display; " "Wave.make_audio() will not work."
-    )
+    Audio = None
 
 PI2 = np.pi * 2
 
@@ -73,7 +71,7 @@ class WavFileWriter:
         wave: Wave
         """
         zs = wave.quantize(self.bound, self.dtype)
-        self.fp.writeframes(zs.tostring())
+        self.fp.writeframes(zs.tobytes())
 
     def close(self, duration=0):
         """Closes the file.
@@ -112,7 +110,7 @@ def read_wave(filename="sound.wav"):
         xs = np.fromstring(z_str, dtype=np.int8).astype(np.int32)
         ys = (xs[2::3] * 256 + xs[1::3]) * 256 + xs[0::3]
     else:
-        ys = np.fromstring(z_str, dtype=dtype_map[sampwidth])
+        ys = np.frombuffer(z_str, dtype=dtype_map[sampwidth])
 
     # if it's in stereo, just pull out the first channel
     if nchannels == 2:
@@ -1087,6 +1085,11 @@ class Wave:
 
     def make_audio(self):
         """Makes an IPython Audio object."""
+        if Audio is None:
+            raise ImportError(
+                "IPython is required for Wave.make_audio(). "
+                "Install with `pip install ipython`."
+            )
         audio = Audio(data=self.ys.real, rate=self.framerate)
         return audio
 
